@@ -22,7 +22,7 @@
 <div class="card">
   <h2>هشدار کمبود موجودی</h2>
   <div class="table-wrap" style="box-shadow:none">
-    <table>
+    <table class="table-compact">
       <thead><tr><th>کالا</th><th>کد</th><th>موجودی کل</th><th>حداقل موجودی</th><th></th></tr></thead>
       <tbody>
       {% for product in low_stock %}
@@ -44,7 +44,7 @@
   <div class="card">
     <h2>انبارها</h2>
     {% if warehouses %}
-    <div class="table-wrap" style="box-shadow:none"><table>
+    <div class="table-wrap" style="box-shadow:none"><table class="table-compact">
       <thead><tr><th>انبار</th><th>کد</th><th>قلم کالا</th><th>موجودی</th><th>ارزش (تومان)</th></tr></thead>
       <tbody>
       {% for warehouse in warehouses %}
@@ -64,7 +64,7 @@
   <div class="card">
     <h2>آخرین گردش‌های موجودی</h2>
     {% if recent_movements %}
-    <div class="table-wrap" style="box-shadow:none"><table>
+    <div class="table-wrap" style="box-shadow:none"><table class="table-compact">
       <thead><tr><th>کالا</th><th>انبار</th><th>نوع</th><th>تغییر</th></tr></thead>
       <tbody>
       {% for movement in recent_movements %}
@@ -84,7 +84,7 @@
   <div class="card">
     <h2>آخرین فاکتورها</h2>
     {% if recent_invoices %}
-    <div class="table-wrap" style="box-shadow:none"><table>
+    <div class="table-wrap" style="box-shadow:none"><table class="table-compact">
       <thead><tr><th>شماره</th><th>نوع</th><th>مشتری / تأمین‌کننده</th><th>وضعیت</th><th>مبلغ (تومان)</th></tr></thead>
       <tbody>
       {% for invoice in recent_invoices %}
@@ -104,7 +104,7 @@
   <div class="card">
     <h2>آخرین انتقال‌های بین انبار</h2>
     {% if recent_transfers %}
-    <div class="table-wrap" style="box-shadow:none"><table>
+    <div class="table-wrap" style="box-shadow:none"><table class="table-compact">
       <thead><tr><th>شماره</th><th>از</th><th>به</th><th>تعداد کل</th></tr></thead>
       <tbody>
       {% for transfer in recent_transfers %}

@@ -49,18 +49,21 @@ def _money_cells(ws, columns):
 def products_xlsx():
     wb, ws = _workbook(
         "کالاها",
-        ["کد کالا", "نام کالا", "دسته‌بندی", "واحد", "قیمت خرید (تومان)",
-         "قیمت فروش (تومان)", "حداقل موجودی", "موجودی کل", "وضعیت"],
-        [16, 34, 20, 10, 18, 18, 14, 14, 12],
+        ["کد کالا", "نام کالا", "دسته‌بندی", "ویژگی‌ها", "واحد",
+         "قیمت خرید (تومان)", "قیمت فروش (تومان)", "حداقل موجودی",
+         "موجودی کل", "وضعیت"],
+        [16, 34, 20, 44, 10, 18, 18, 14, 14, 12],
     )
-    products = Product.objects.select_related("category").prefetch_related("stocks")
+    products = (Product.objects.select_related("category")
+                .prefetch_related("stocks", "attributes"))
     for p in products:
         ws.append([
-            p.sku, p.name, p.category.name if p.category else "—", p.unit,
+            p.sku, p.name, p.category.name if p.category else "—",
+            p.attributes_summary or "—", p.unit,
             float(p.purchase_price), float(p.sale_price), p.min_stock,
             p.total_stock, "فعال" if p.is_active else "غیرفعال",
         ])
-    _money_cells(ws, [4, 5])
+    _money_cells(ws, [5, 6])
     return _response(wb, "products")
 
 
@@ -140,3 +143,23 @@ def transfers_xlsx():
                 item.quantity, t.note,
             ])
     return _response(wb, "transfers")
+
+
+def price_list_xlsx():
+    """اعلامیه قیمت: قیمت فروش کالاهای فعال برای ارسال به مشتری."""
+    wb, ws = _workbook(
+        "اعلامیه قیمت",
+        ["کد کالا", "نام کالا", "دسته‌بندی", "ویژگی‌ها", "واحد",
+         "قیمت فروش (تومان)"],
+        [16, 34, 20, 44, 10, 20],
+    )
+    products = (Product.objects.filter(is_active=True)
+                .select_related("category").prefetch_related("attributes")
+                .order_by("category__name", "name"))
+    for p in products:
+        ws.append([
+            p.sku, p.name, p.category.name if p.category else "—",
+            p.attributes_summary or "—", p.unit, float(p.sale_price),
+        ])
+    _money_cells(ws, [5])
+    return _response(wb, "price-list")

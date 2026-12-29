@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — سامانه انبارداری{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ title }}</h1></div>
+<div class="card">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="messages"><li class="error">{{ form.non_field_errors|join:" " }}</li></ul>{% endif %}
+    {% if formset.non_form_errors %}<ul class="messages"><li class="error">{{ formset.non_form_errors|join:" " }}</li></ul>{% endif %}
+    <div class="form-grid">
+      {% for field in form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+        {{ field.errors }}
+      </div>
+      {% endfor %}
+    </div>
+    <h2 style="margin-top:26px">ویژگی‌های کالا</h2>
+    <p class="muted small" style="margin-top:-6px">ویژگی‌هایی مثل رنگ، گارانتی، ابعاد یا جنس؛ در صفحه کالا، اعلامیه قیمت و خروجی اکسل نمایش داده می‌شوند. ردیف خالی نادیده گرفته می‌شود.</p>
+    {{ formset.management_form }}
+    <div class="table-wrap" style="box-shadow:none">
+      <table class="items-table">
+        <thead><tr><th>نام ویژگی</th><th>مقدار ویژگی</th><th>حذف ردیف</th></tr></thead>
+        <tbody id="attributes-rows">
+        {% for attr_form in formset %}
+          <tr>
+            <td>{{ attr_form.id }}{{ attr_form.name }}{{ attr_form.name.errors }}</td>
+            <td>{{ attr_form.value }}{{ attr_form.value.errors }}</td>
+            <td>{% if attr_form.instance.pk %}{{ attr_form.DELETE }}{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <template id="attributes-empty-form">
+      <td>{{ formset.empty_form.name }}</td>
+      <td>{{ formset.empty_form.value }}</td>
+      <td></td>
+    </template>
+    <div class="form-actions">
+      <button type="button" class="btn btn-ghost" data-add-row="attributes">افزودن ویژگی</button>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn">ذخیره</button>
+      <a class="btn btn-ghost" href="{% url 'product_list' %}">بازگشت</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

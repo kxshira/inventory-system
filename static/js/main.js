@@ -15,6 +15,22 @@
     });
   });
 
+  // --- منوی همبرگری موبایل ---
+  var navToggle = document.querySelector("[data-nav-toggle]");
+  var mainNav = document.getElementById("main-nav");
+  if (navToggle && mainNav) {
+    navToggle.addEventListener("click", function () {
+      var open = mainNav.classList.toggle("open");
+      navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    mainNav.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", function () {
+        mainNav.classList.remove("open");
+        navToggle.setAttribute("aria-expanded", "false");
+      });
+    });
+  }
+
   // --- افزودن ردیف به فرم‌ست‌ها (اقلام انتقال و فاکتور) ---
   document.querySelectorAll("[data-add-row]").forEach(function (btn) {
     btn.addEventListener("click", function () {

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load inventory_tags %}
+{% block title %}اعلامیه قیمت — سامانه انبارداری{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <div><h1>اعلامیه قیمت</h1><p class="muted" style="margin:0">فهرست قیمت فروش کالاهای فعال برای مشتری؛ آماده چاپ یا ارسال.</p></div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'export_price_list' %}">خروجی اکسل اعلامیه قیمت</a>
+    <button type="button" class="btn" onclick="window.print()">چاپ اعلامیه قیمت</button>
+  </div>
+</div>
+<form method="get" class="filters no-print">
+  <input class="input grow" type="search" name="q" value="{{ q }}" placeholder="جست‌وجو بر اساس نام یا کد کالا">
+  <select class="input" name="category">
+    <option value="">همه دسته‌ها</option>
+    {% for category in categories %}
+    <option value="{{ category.pk }}" {% if selected_category == category.pk|stringformat:'s' %}selected{% endif %}>{{ category.name }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-ghost" type="submit">جست‌وجو</button>
+</form>
+<div class="print-sheet price-sheet">
+  <div class="print-head">
+    <div>
+      <h1 style="margin:0">اعلامیه قیمت</h1>
+      <p class="muted" style="margin:4px 0 0">قیمت فروش کالاها (تومان)</p>
+    </div>
+    <div class="num">تاریخ: {{ today|date:"Y/m/d" }}</div>
+  </div>
+  <table>
+    <thead><tr><th>کد کالا</th><th>نام کالا</th><th>ویژگی‌ها</th><th>واحد</th><th>قیمت فروش (تومان)</th></tr></thead>
+    <tbody>
+    {% for product in products %}
+      <tr>
+        <td dir="ltr">{{ product.sku }}</td>
+        <td>{{ product.name }}</td>
+        <td class="small">{{ product.attributes_summary|default:"—" }}</td>
+        <td>{{ product.unit }}</td>
+        <td class="num"><strong>{{ product.sale_price|money }}</strong></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="empty">کالای فعالی برای اعلام قیمت یافت نشد.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small" style="margin:18px 0 0">قیمت‌ها به تومان است و ممکن است بدون اطلاع قبلی تغییر کند.</p>
+</div>
+{% endblock %}

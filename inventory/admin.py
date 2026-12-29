@@ -1,7 +1,8 @@
 from django.contrib import admin
 
 from .models import (
-    Category, Invoice, InvoiceItem, Product, Stock, StockMovement,
+    Category, Invoice, InvoiceItem, Product, ProductAttribute, Stock,
+    StockMovement,
     Transfer, TransferItem, Warehouse,
 )
 
@@ -19,8 +20,14 @@ class WarehouseAdmin(admin.ModelAdmin):
     list_filter = ["is_active"]
 
 
+class ProductAttributeInline(admin.TabularInline):
+    model = ProductAttribute
+    extra = 1
+
+
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
+    inlines = [ProductAttributeInline]
     list_display = ["name", "sku", "category", "unit", "purchase_price",
                     "sale_price", "min_stock", "is_active"]
     search_fields = ["name", "sku"]

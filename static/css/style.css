@@ -1,4 +1,14 @@
 /* سامانه انبارداری — مینیمال، سفید/مشکی/خاکستری، دو تم روشن و تیره */
+/* فونت وزیرمتن — خودمیزبان (بدون وابستگی به CDN، آفلاین هم کار می‌کند)
+   مجوز: SIL OFL 1.1 — static/fonts/LICENSE-Vazirmatn.txt */
+@font-face{font-family:"Vazirmatn";src:url("../fonts/Vazirmatn-Regular.woff2") format("woff2");
+  font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Vazirmatn";src:url("../fonts/Vazirmatn-Medium.woff2") format("woff2");
+  font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Vazirmatn";src:url("../fonts/Vazirmatn-Bold.woff2") format("woff2");
+  font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Vazirmatn";src:url("../fonts/Vazirmatn-ExtraBold.woff2") format("woff2");
+  font-weight:800;font-style:normal;font-display:swap}
 :root{
   --bg:#f7f7f7; --surface:#ffffff; --surface-2:#f0f0f0; --text:#111111;
   --muted:#666666; --border:#e2e2e2; --border-strong:#c9c9c9;
@@ -7,12 +17,13 @@
   --ok:#2f6b3a; --ok-bg:#eef6ef; --shadow:0 1px 3px rgba(0,0,0,.06);
   --radius:10px;
 }
+/* تم تیره: خاکستری خنثای ملایم، بدون مشکی و سفید خالص تا چشم را نزند */
 html[data-theme="dark"]{
-  --bg:#0d0d0d; --surface:#171717; --surface-2:#202020; --text:#f2f2f2;
-  --muted:#a3a3a3; --border:#2b2b2b; --border-strong:#3d3d3d;
-  --btn:#f2f2f2; --btn-text:#111111; --btn-hover:#d9d9d9;
-  --danger:#e08a8a; --danger-bg:#2b1717; --warn:#d9bc6a; --warn-bg:#2b2412;
-  --ok:#8fc79a; --ok-bg:#16241a; --shadow:0 1px 3px rgba(0,0,0,.5);
+  --bg:#15171c; --surface:#1d2026; --surface-2:#262a31; --text:#e6e8eb;
+  --muted:#a8aeb8; --border:#2c3038; --border-strong:#3e444f;
+  --btn:#e6e8eb; --btn-text:#1a1c20; --btn-hover:#ccd1d9;
+  --danger:#e3a1a1; --danger-bg:#322222; --warn:#dfc07c; --warn-bg:#302a1a;
+  --ok:#9cc7a5; --ok-bg:#1e2c22; --shadow:0 1px 3px rgba(0,0,0,.35);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -37,6 +48,7 @@ h3{font-size:15px;margin:0 0 8px}
 .nav a{padding:5px 11px;border-radius:8px;color:var(--muted);font-size:14px}
 .nav a:hover{background:var(--surface-2);color:var(--text);text-decoration:none}
 .nav a.active{background:var(--surface-2);color:var(--text);font-weight:700}
+.icon-btn.nav-toggle{display:none}
 .top-actions{display:flex;align-items:center;gap:10px}
 .user-chip{color:var(--muted);font-size:13px;white-space:nowrap}
 .container{max-width:1180px;margin:0 auto;padding:26px 20px 60px}
@@ -66,16 +78,22 @@ html[data-theme="dark"] .icon-moon{display:none}
 .card{background:var(--surface);border:1px solid var(--border);
   border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);margin-bottom:18px}
 .grid{display:grid;gap:16px}
+.grid>*{min-width:0}
 .grid-stats{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
-.grid-2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.grid-2{grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))}
 .stat-label{color:var(--muted);font-size:13px}
 .stat-value{font-size:26px;font-weight:800;line-height:1.4}
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;
   gap:14px;flex-wrap:wrap;margin-bottom:18px}
 .page-head .actions{display:flex;gap:8px;flex-wrap:wrap}
-.table-wrap{overflow-x:auto;background:var(--surface);
+.table-wrap{overflow-x:auto;max-width:100%;background:var(--surface);
   border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
 table{width:100%;border-collapse:collapse;min-width:560px}
+/* جدول‌های فشرده داخل کارت‌های داشبورد: بدون بریدگی ستون‌ها */
+.table-compact{min-width:0}
+.table-compact th,.table-compact td{padding:8px 10px}
+.table-compact th{white-space:normal}
+td[dir="ltr"]{white-space:nowrap}
 th,td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--border);
   vertical-align:middle}
 th{color:var(--muted);font-size:13px;font-weight:600;background:var(--surface-2);
@@ -110,10 +128,14 @@ input[type="checkbox"]{width:17px;height:17px;accent-color:var(--text)}
 .filters .grow{flex:1 1 220px}
 .items-table{min-width:640px}
 .items-table .input{min-width:90px}
-.totals{max-width:380px;margin-inline-start:auto}
+.totals{max-width:440px;margin-inline-start:auto;background:var(--surface-2);
+  border:1px solid var(--border);border-radius:var(--radius);padding:8px 18px}
 .totals table{min-width:0}
+.totals td{padding:8px 4px}
 .totals td:last-child{text-align:left}
+.totals tr:last-child td{border-top:2px solid var(--border-strong)}
 .grand{font-size:18px;font-weight:800}
+.pct{unicode-bidi:isolate;white-space:nowrap}
 
 /* پیام‌ها */
 .messages{list-style:none;margin:0 0 18px;padding:0}
@@ -143,15 +165,25 @@ input[type="checkbox"]{width:17px;height:17px;accent-color:var(--text)}
 .kv .k{color:var(--muted);font-size:13px}
 .kv .v{font-weight:600}
 .report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
-.report-card{display:block}
+.report-card{display:flex;flex-direction:column;gap:6px;margin-bottom:0}
+.report-card p{flex:1}
 .report-card:hover{text-decoration:none;border-color:var(--border-strong)}
+.report-card .download-btn{align-self:flex-start;margin-top:10px}
+.report-card:hover .download-btn{background:var(--surface-2)}
+.download-btn svg{width:15px;height:15px}
 
 /* چاپ فاکتور: همیشه روشن و تمیز */
 .print-sheet{background:#fff;color:#111;border:1px solid #ddd;border-radius:10px;
   padding:36px;max-width:820px;margin:0 auto}
 .print-sheet table{min-width:0}
 .print-sheet th{background:#f2f2f2;color:#444}
+.print-sheet .totals{background:#f7f7f7;border-color:#e5e5e5}
+.print-sheet .totals tr:last-child td{border-top-color:#bbb}
 .print-sheet th,.print-sheet td{border-bottom:1px solid #e5e5e5}
+.price-sheet{max-width:900px}
+.attr-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 24px}
+.attr-list .k{color:var(--muted);font-size:13px}
+.attr-list .v{font-weight:600}
 .print-head{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
   border-bottom:2px solid #111;padding-bottom:16px;margin-bottom:20px}
 @media print{
@@ -159,6 +191,15 @@ input[type="checkbox"]{width:17px;height:17px;accent-color:var(--text)}
   body{background:#fff}
   .container{padding:0;max-width:none}
   .print-sheet{border:none;border-radius:0;padding:0;max-width:none}
+}
+/* منوی موبایل: همبرگری جمع‌شونده به‌جای فهرست بلند */
+@media (max-width:900px){
+  .icon-btn.nav-toggle{display:inline-flex}
+  .nav{display:none;order:4;flex:1 1 100%;flex-direction:column;gap:2px;
+    padding-top:8px;border-top:1px solid var(--border)}
+  .nav.open{display:flex}
+  .nav a{padding:9px 12px;font-size:15px}
+  .top-actions{margin-inline-start:auto}
 }
 @media (max-width:640px){
   .container{padding:18px 14px 48px}

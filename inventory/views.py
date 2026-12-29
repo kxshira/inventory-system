@@ -13,7 +13,8 @@ from django.views.decorators.http import require_POST
 from . import exports, services
 from .forms import (
     CategoryForm, InitialStockForm, InvoiceForm, InvoiceItemFormSet,
-    ProductForm, StockAdjustmentForm, TransferForm, TransferItemFormSet,
+    ProductAttributeFormSet, ProductForm, StockAdjustmentForm, TransferForm,
+    TransferItemFormSet,
     WarehouseForm,
 )
 from .models import (
@@ -53,7 +54,8 @@ def dashboard(request):
 # ---------------------------------------------------------------- کالا
 @login_required
 def product_list(request):
-    products = Product.objects.select_related("category").prefetch_related("stocks")
+    products = (Product.objects.select_related("category")
+                .prefetch_related("stocks", "attributes"))
     query = request.GET.get("q", "").strip()
     category_id = request.GET.get("category", "")
     if query:
@@ -71,7 +73,8 @@ def product_list(request):
 @login_required
 def product_detail(request, pk):
     product = get_object_or_404(
-        Product.objects.select_related("category").prefetch_related("stocks__warehouse"),
+        Product.objects.select_related("category")
+        .prefetch_related("stocks__warehouse", "attributes"),
         pk=pk)
     movements = product.movements.select_related("warehouse")[:15]
     return render(request, "inventory/product_detail.html",
@@ -81,15 +84,20 @@ def product_detail(request, pk):
 def _product_form(request, instance=None):
     if request.method == "POST":
         form = ProductForm(request.POST, instance=instance)
-        if form.is_valid():
-            product = form.save()
+        formset = ProductAttributeFormSet(request.POST, instance=instance)
+        if form.is_valid() and formset.is_valid():
+            with transaction.atomic():
+                product = form.save()
+                formset.instance = product
+                formset.save()
             messages.success(request, f"کالای «{product.name}» ذخیره شد.")
             return redirect(product.get_absolute_url())
     else:
         form = ProductForm(instance=instance)
+        formset = ProductAttributeFormSet(instance=instance)
     title = "ویرایش کالا" if instance else "تعریف کالای جدید"
-    return render(request, "inventory/form.html",
-                  {"form": form, "title": title, "back_url": "product_list"})
+    return render(request, "inventory/product_form.html",
+                  {"form": form, "formset": formset, "title": title})
 
 
 @login_required
@@ -542,3 +550,32 @@ def export_movements(request):
 @login_required
 def export_transfers(request):
     return exports.transfers_xlsx()
+
+
+# ---------------------------------------------------------------- اعلامیه قیمت
+@login_required
+def price_list(request):
+    """اعلامیه قیمت: فهرست قیمت فروش کالاهای فعال برای مشتری، آماده چاپ."""
+    from django.utils import timezone
+
+    products = (Product.objects.filter(is_active=True)
+                .select_related("category").prefetch_related("attributes")
+                .order_by("category__name", "name"))
+    query = request.GET.get("q", "").strip()
+    category_id = request.GET.get("category", "")
+    if query:
+        products = products.filter(Q(name__icontains=query) | Q(sku__icontains=query))
+    if category_id:
+        products = products.filter(category_id=category_id)
+    context = {
+        "products": products,
+        "categories": Category.objects.all(),
+        "q": query, "selected_category": category_id,
+        "today": timezone.localdate(),
+    }
+    return render(request, "inventory/price_list.html", context)
+
+
+@login_required
+def export_price_list(request):
+    return exports.price_list_xlsx()

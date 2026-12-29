@@ -44,8 +44,8 @@
   </table>
   <div class="totals" style="margin-top:16px"><table>
     <tr><td>جمع اقلام</td><td class="num">{{ invoice.subtotal|money }} تومان</td></tr>
-    <tr><td>تخفیف ({{ invoice.discount_percent|fa_number }}٪)</td><td class="num">{{ invoice.discount_amount|money }} تومان</td></tr>
-    <tr><td>مالیات بر ارزش افزوده ({{ invoice.tax_percent|fa_number }}٪)</td><td class="num">{{ invoice.tax_amount|money }} تومان</td></tr>
+    <tr><td>تخفیف (<bdi class="pct">{{ invoice.discount_percent|fa_number }}٪</bdi>)</td><td class="num">{{ invoice.discount_amount|money }} تومان</td></tr>
+    <tr><td>مالیات بر ارزش افزوده (<bdi class="pct">{{ invoice.tax_percent|fa_number }}٪</bdi>)</td><td class="num">{{ invoice.tax_amount|money }} تومان</td></tr>
     <tr><td class="grand">مبلغ نهایی</td><td class="num grand">{{ invoice.grand_total|money }} تومان</td></tr>
   </table></div>
   {% if invoice.note %}<p style="margin-top:18px">{{ invoice.note }}</p>{% endif %}

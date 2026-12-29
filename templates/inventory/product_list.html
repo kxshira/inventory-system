@@ -22,11 +22,11 @@
 </form>
 <div class="table-wrap">
   <table>
-    <thead><tr><th>نام کالا</th><th>کد</th><th>دسته</th><th>واحد</th><th>قیمت خرید</th><th>قیمت فروش</th><th>موجودی کل</th><th>وضعیت</th><th></th></tr></thead>
+    <thead><tr><th>نام کالا</th><th>کد کالا</th><th>دسته</th><th>واحد</th><th>قیمت خرید</th><th>قیمت فروش</th><th>موجودی کل</th><th>وضعیت</th><th></th></tr></thead>
     <tbody>
     {% for product in page %}
       <tr class="{% if product.is_low_stock %}low{% endif %}">
-        <td><a href="{{ product.get_absolute_url }}">{{ product.name }}</a></td>
+        <td><a href="{{ product.get_absolute_url }}">{{ product.name }}</a>{% if product.attributes_summary %}<div class="muted small">{{ product.attributes_summary }}</div>{% endif %}</td>
         <td dir="ltr">{{ product.sku }}</td>
         <td>{{ product.category.name|default:"—" }}</td>
         <td>{{ product.unit }}</td>

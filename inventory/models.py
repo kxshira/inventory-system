@@ -94,6 +94,33 @@ class Product(TimeStamped):
     def is_low_stock(self):
         return self.min_stock > 0 and self.total_stock <= self.min_stock
 
+    @property
+    def attributes_summary(self):
+        """خلاصه ویژگی‌ها: «رنگ: مشکی | گارانتی: ۱۲ ماه»"""
+        return " | ".join(f"{a.name}: {a.value}" for a in self.attributes.all())
+
+
+class ProductAttribute(models.Model):
+    """ویژگی کالا: جفت نام/مقدار ساخت‌یافته، مثل رنگ، گارانتی، ابعاد."""
+
+    product = models.ForeignKey(Product, verbose_name="کالا",
+                                on_delete=models.CASCADE,
+                                related_name="attributes")
+    name = models.CharField("نام ویژگی", max_length=100)
+    value = models.CharField("مقدار ویژگی", max_length=200)
+
+    class Meta:
+        verbose_name = "ویژگی کالا"
+        verbose_name_plural = "ویژگی‌های کالا"
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(fields=["product", "name"],
+                                    name="unique_product_attribute_name"),
+        ]
+
+    def __str__(self):
+        return f"{self.product.sku} — {self.name}: {self.value}"
+
 
 class Stock(models.Model):
     """موجودی یک کالا در یک انبار (یک ردیف برای هر ترکیب)."""

@@ -11,8 +11,8 @@ if(!t){var m=document.cookie.match(/(?:^|;\s*)inventory-theme=(dark|light)/);t=m
 if(!t){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}
 document.documentElement.setAttribute("data-theme",t);})();
 </script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
 {% load static %}
+<link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/Vazirmatn-Regular.woff2' %}">
 <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 <body>
@@ -21,7 +21,10 @@ document.documentElement.setAttribute("data-theme",t);})();
   <div class="topbar-inner">
     <a class="brand" href="{% url 'dashboard' %}">سامانه انبارداری</a>
     {% if user.is_authenticated %}
-    <nav class="nav">
+    <button type="button" class="icon-btn nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav" aria-label="باز و بسته کردن منو">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <nav class="nav" id="main-nav">
       <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">داشبورد</a>
       <a href="{% url 'product_list' %}" class="{% if 'product' in request.resolver_match.url_name or 'categor' in request.resolver_match.url_name %}active{% endif %}">کالاها</a>
       <a href="{% url 'warehouse_list' %}" class="{% if 'warehouse' in request.resolver_match.url_name %}active{% endif %}">انبارها</a>
@@ -29,6 +32,7 @@ document.documentElement.setAttribute("data-theme",t);})();
       <a href="{% url 'transfer_list' %}" class="{% if 'transfer' in request.resolver_match.url_name %}active{% endif %}">انتقال بین انبار</a>
       <a href="{% url 'invoice_list' %}" class="{% if 'invoice' in request.resolver_match.url_name %}active{% endif %}">فاکتورها</a>
       <a href="{% url 'movement_list' %}" class="{% if request.resolver_match.url_name == 'movement_list' %}active{% endif %}">کاردکس</a>
+      <a href="{% url 'price_list' %}" class="{% if request.resolver_match.url_name == 'price_list' %}active{% endif %}">اعلامیه قیمت</a>
       <a href="{% url 'reports' %}" class="{% if request.resolver_match.url_name == 'reports' %}active{% endif %}">گزارش و خروجی اکسل</a>
     </nav>
     {% endif %}

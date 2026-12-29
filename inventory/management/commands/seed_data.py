@@ -12,7 +12,9 @@ from django.db import transaction
 from django.utils import timezone
 
 from inventory import services
-from inventory.models import Category, Invoice, Product, Warehouse
+from inventory.models import (
+    Category, Invoice, Product, ProductAttribute, Warehouse,
+)
 
 ADMIN_USERNAME = "admin"
 ADMIN_PASSWORD = "admin12345"
@@ -36,6 +38,20 @@ CATALOGUE = [
     ("مواد مصرفی", "باتری قلمی (بسته ۴ عددی)", "CS-301", "بسته", 72000, 98000, 12, [45, 25, 10]),
     ("مواد مصرفی", "چسب نواری پهن", "CS-302", "حلقه", 38000, 55000, 10, [5, 2, 0]),
 ]
+
+# ویژگی‌های هر کالا بر اساس کد کالا
+ATTRIBUTES = {
+    "EL-100": [("رنگ", "مشکی"), ("گارانتی", "۱۲ ماه"), ("اتصال", "بلوتوث ۵٫۳")],
+    "EL-101": [("رنگ", "مشکی"), ("حسگر", "اپتیکال ۱۶۰۰۰ DPI"), ("گارانتی", "۱۲ ماه")],
+    "EL-102": [("رنگ", "سفید"), ("سوییچ", "مکانیکی قرمز"), ("گارانتی", "۱۸ ماه")],
+    "EL-103": [("طول کابل", "۲ متر"), ("نسخه", "HDMI 2.1")],
+    "OF-200": [("ابعاد", "A4"), ("گرماژ", "۸۰ گرم"), ("تعداد برگ", "۵۰۰")],
+    "OF-201": [("رنگ جوهر", "آبی"), ("تعداد در بسته", "۱۰ عدد")],
+    "OF-202": [("رنگ", "طوسی"), ("جنس", "مقوای سخت")],
+    "CS-300": [("رنگ", "مشکی"), ("بازدهی", "حدود ۱۵۰۰ برگ")],
+    "CS-301": [("نوع", "قلمی AA"), ("ولتاژ", "۱٫۵ ولت"), ("تعداد در بسته", "۴ عدد")],
+    "CS-302": [("عرض", "۵ سانتی‌متر"), ("طول", "۵۰ متر")],
+}
 
 
 class Command(BaseCommand):
@@ -73,6 +89,10 @@ class Command(BaseCommand):
                 min_stock=min_stock,
             )
             products[sku] = product
+            ProductAttribute.objects.bulk_create([
+                ProductAttribute(product=product, name=name, value=value)
+                for name, value in ATTRIBUTES.get(sku, [])
+            ])
             for warehouse, quantity in zip(warehouses, quantities):
                 if quantity:
                     services.set_initial_stock(

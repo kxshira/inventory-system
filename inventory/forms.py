@@ -3,7 +3,10 @@ from django.core.exceptions import ValidationError
 from django.forms import inlineformset_factory
 from django.utils import timezone
 
-from .models import Category, Invoice, InvoiceItem, Product, Transfer, TransferItem, Warehouse
+from .models import (
+    Category, Invoice, InvoiceItem, Product, ProductAttribute, Transfer,
+    TransferItem, Warehouse,
+)
 
 INPUT = {"class": "input"}
 SELECT = {"class": "input"}
@@ -40,6 +43,22 @@ class ProductForm(forms.ModelForm):
             "min_stock": forms.NumberInput({**INPUT, "min": 0}),
             "description": forms.Textarea(TEXTAREA),
         }
+
+
+class ProductAttributeForm(forms.ModelForm):
+    class Meta:
+        model = ProductAttribute
+        fields = ["name", "value"]
+        widgets = {
+            "name": forms.TextInput({**INPUT, "placeholder": "مثلاً رنگ، گارانتی، ابعاد"}),
+            "value": forms.TextInput({**INPUT, "placeholder": "مثلاً مشکی، ۱۲ ماه"}),
+        }
+
+
+ProductAttributeFormSet = inlineformset_factory(
+    Product, ProductAttribute, form=ProductAttributeForm, extra=3,
+    can_delete=True,
+)
 
 
 class TransferForm(forms.ModelForm):

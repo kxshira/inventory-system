@@ -47,4 +47,8 @@ urlpatterns = [
     path("export/invoices.xlsx", views.export_invoices, name="export_invoices"),
     path("export/movements.xlsx", views.export_movements, name="export_movements"),
     path("export/transfers.xlsx", views.export_transfers, name="export_transfers"),
+    # اعلامیه قیمت
+    path("price-list/", views.price_list, name="price_list"),
+    path("export/price-list.xlsx", views.export_price_list,
+         name="export_price_list"),
 ]

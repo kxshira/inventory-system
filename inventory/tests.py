@@ -11,7 +11,8 @@ from openpyxl import load_workbook
 
 from . import services
 from .models import (
-    Category, Invoice, Product, Stock, StockMovement, Transfer, Warehouse,
+    Category, Invoice, Product, ProductAttribute, Stock, StockMovement,
+    Transfer, Warehouse,
 )
 
 
@@ -64,7 +65,8 @@ class AuthAndProductTests(InventoryBase):
         response = self.client.post(reverse("product_create"), {
             "name": "کیبورد", "sku": "EL-3", "category": self.category.pk,
             "unit": "عدد", "purchase_price": "900000", "sale_price": "1200000",
-            "min_stock": "3", "description": "", "is_active": "on"})
+            "min_stock": "3", "description": "", "is_active": "on", "attributes-TOTAL_FORMS": "0", "attributes-INITIAL_FORMS": "0",
+            "attributes-MIN_NUM_FORMS": "0", "attributes-MAX_NUM_FORMS": "1000", })
         product = Product.objects.get(sku="EL-3")
         self.assertRedirects(response, product.get_absolute_url())
         self.assertContains(self.client.get(
@@ -74,7 +76,8 @@ class AuthAndProductTests(InventoryBase):
         self.client.post(reverse("product_update", args=[product.pk]), {
             "name": "کیبورد مکانیکی", "sku": "EL-3", "category": self.category.pk,
             "unit": "عدد", "purchase_price": "950000", "sale_price": "1300000",
-            "min_stock": "3", "description": "", "is_active": "on"})
+            "min_stock": "3", "description": "", "is_active": "on", "attributes-TOTAL_FORMS": "0", "attributes-INITIAL_FORMS": "0",
+            "attributes-MIN_NUM_FORMS": "0", "attributes-MAX_NUM_FORMS": "1000", })
         product.refresh_from_db()
         self.assertEqual(product.name, "کیبورد مکانیکی")
         self.client.post(reverse("product_delete", args=[product.pk]))
@@ -84,7 +87,8 @@ class AuthAndProductTests(InventoryBase):
         response = self.client.post(reverse("product_create"), {
             "name": "تکراری", "sku": "EL-1", "category": self.category.pk,
             "unit": "عدد", "purchase_price": "1", "sale_price": "2",
-            "min_stock": "0", "description": "", "is_active": "on"})
+            "min_stock": "0", "description": "", "is_active": "on", "attributes-TOTAL_FORMS": "0", "attributes-INITIAL_FORMS": "0",
+            "attributes-MIN_NUM_FORMS": "0", "attributes-MAX_NUM_FORMS": "1000", })
         self.assertEqual(response.status_code, 200)  # فرم با خطا برمی‌گردد
         self.assertEqual(Product.objects.filter(sku="EL-1").count(), 1)
 
@@ -311,3 +315,94 @@ class StockAdjustmentTests(InventoryBase):
         services.manual_adjustment(product=self.product, warehouse=self.w1,
                                    delta=-16, user=self.user)
         self.assertTrue(self.product.is_low_stock)
+
+
+class AttributeAndPriceListTests(InventoryBase):
+    """ویژگی کالا، کد کالا و اعلامیه قیمت (خواسته استاد)."""
+
+    def _product_post(self, **extra):
+        data = {
+            "name": "اسپیکر", "sku": "EL-9", "category": self.category.pk,
+            "unit": "عدد", "purchase_price": "400000", "sale_price": "650000",
+            "min_stock": "2", "description": "", "is_active": "on",
+            "attributes-TOTAL_FORMS": "3", "attributes-INITIAL_FORMS": "0",
+            "attributes-MIN_NUM_FORMS": "0", "attributes-MAX_NUM_FORMS": "1000",
+            "attributes-0-name": "رنگ", "attributes-0-value": "مشکی",
+            "attributes-1-name": "گارانتی", "attributes-1-value": "۱۲ ماه",
+            "attributes-2-name": "", "attributes-2-value": "",
+        }
+        data.update(extra)
+        return data
+
+    def test_product_attributes_via_form_and_detail(self):
+        response = self.client.post(reverse("product_create"), self._product_post())
+        product = Product.objects.get(sku="EL-9")
+        self.assertRedirects(response, product.get_absolute_url())
+        self.assertEqual(product.attributes.count(), 2)  # ردیف خالی نادیده گرفته شد
+        self.assertEqual(product.attributes_summary, "رنگ: مشکی | گارانتی: ۱۲ ماه")
+        detail = self.client.get(product.get_absolute_url())
+        self.assertContains(detail, "ویژگی‌های کالا")
+        self.assertContains(detail, "مشکی")
+        self.assertContains(self.client.get(reverse("product_list")),
+                            "رنگ: مشکی")
+
+    def test_product_attribute_edit_and_delete_via_form(self):
+        self.client.post(reverse("product_create"), self._product_post())
+        product = Product.objects.get(sku="EL-9")
+        color, warranty = list(product.attributes.all())
+        data = self._product_post(**{
+            "attributes-TOTAL_FORMS": "3", "attributes-INITIAL_FORMS": "2",
+            "attributes-0-id": color.pk, "attributes-0-value": "سفید",
+            "attributes-1-id": warranty.pk, "attributes-1-DELETE": "on",
+            "attributes-2-name": "توان", "attributes-2-value": "۲۰ وات",
+        })
+        response = self.client.post(
+            reverse("product_update", args=[product.pk]), data)
+        self.assertRedirects(response, product.get_absolute_url())
+        self.assertEqual(
+            sorted(product.attributes.values_list("name", "value")),
+            [("توان", "۲۰ وات"), ("رنگ", "سفید")])
+
+    def test_product_code_search(self):
+        response = self.client.get(reverse("product_list"), {"q": "EL-2"})
+        self.assertContains(response, "ماوس")
+        self.assertNotContains(response, "هدفون")
+
+    def test_price_list_page(self):
+        ProductAttribute.objects.create(
+            product=self.product, name="رنگ", value="مشکی")
+        inactive = Product.objects.create(
+            name="کالای غیرفعال", sku="EL-99", sale_price=Decimal("1"),
+            is_active=False)
+        response = self.client.get(reverse("price_list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "اعلامیه قیمت")
+        self.assertContains(response, "EL-1")          # کد کالا
+        self.assertContains(response, "رنگ: مشکی")      # ویژگی‌ها
+        self.assertContains(response, "۱٬۰۰۰٬۰۰۰")      # قیمت فروش
+        self.assertNotContains(response, inactive.name)
+        filtered = self.client.get(reverse("price_list"), {"q": "EL-2"})
+        self.assertContains(filtered, "ماوس")
+        self.assertNotContains(filtered, "هدفون")
+
+    def test_price_list_and_products_excel_include_attributes(self):
+        ProductAttribute.objects.create(
+            product=self.product, name="گارانتی", value="۱۲ ماه")
+        for url_name, header in [("export_price_list", "قیمت فروش (تومان)"),
+                                 ("export_products", "ویژگی‌ها")]:
+            response = self.client.get(reverse(url_name))
+            self.assertEqual(response.status_code, 200, url_name)
+            sheet = load_workbook(io.BytesIO(response.content)).active
+            headers = [cell.value for cell in sheet[1]]
+            self.assertIn("کد کالا", headers)
+            self.assertIn(header, headers)
+            values = [cell.value for row in sheet.iter_rows(min_row=2)
+                      for cell in row]
+            self.assertIn("EL-1", values)
+            self.assertIn("گارانتی: ۱۲ ماه", values)
+
+    def test_price_list_requires_login(self):
+        self.client.logout()
+        response = self.client.get(reverse("price_list"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login/", response.url)

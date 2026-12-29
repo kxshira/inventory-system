@@ -23,6 +23,16 @@
   {% if product.description %}<p style="margin:16px 0 0">{{ product.description }}</p>{% endif %}
 </div>
 <div class="card">
+  <h2>ویژگی‌های کالا</h2>
+  {% if product.attributes.all %}
+  <div class="attr-list">
+    {% for attr in product.attributes.all %}
+    <div><div class="k">{{ attr.name }}</div><div class="v">{{ attr.value }}</div></div>
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted" style="margin:0">ویژگی‌ای برای این کالا ثبت نشده است. <a href="{% url 'product_update' product.pk %}">افزودن ویژگی</a></p>{% endif %}
+</div>
+<div class="card">
   <h2>موجودی در انبارها</h2>
   <div class="table-wrap" style="box-shadow:none"><table>
     <thead><tr><th>انبار</th><th>موجودی</th><th>ارزش (تومان)</th></tr></thead>
