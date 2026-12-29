@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load inventory_tags %}
+{% block title %}{{ product.name }} — سامانه انبارداری{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ product.name }}</h1><p class="muted" style="margin:0">کد کالا: <span dir="ltr">{{ product.sku }}</span></p></div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'product_update' product.pk %}">ویرایش</a>
+    <a class="btn btn-danger" href="{% url 'product_delete' product.pk %}">حذف</a>
+    <a class="btn btn-ghost" href="{% url 'product_list' %}">بازگشت</a>
+  </div>
+</div>
+<div class="card">
+  <div class="kv">
+    <div><div class="k">دسته‌بندی</div><div class="v">{{ product.category.name|default:"—" }}</div></div>
+    <div><div class="k">واحد</div><div class="v">{{ product.unit }}</div></div>
+    <div><div class="k">قیمت خرید</div><div class="v num">{{ product.purchase_price|money }} تومان</div></div>
+    <div><div class="k">قیمت فروش</div><div class="v num">{{ product.sale_price|money }} تومان</div></div>
+    <div><div class="k">حداقل موجودی</div><div class="v num">{{ product.min_stock|fa_number }}</div></div>
+    <div><div class="k">موجودی کل</div><div class="v num">{{ product.total_stock|fa_number }} {{ product.unit }}{% if product.is_low_stock %} <span class="badge badge-warn">کم‌موجود</span>{% endif %}</div></div>
+    <div><div class="k">وضعیت</div><div class="v">{% if product.is_active %}فعال{% else %}غیرفعال{% endif %}</div></div>
+  </div>
+  {% if product.description %}<p style="margin:16px 0 0">{{ product.description }}</p>{% endif %}
+</div>
+<div class="card">
+  <h2>موجودی در انبارها</h2>
+  <div class="table-wrap" style="box-shadow:none"><table>
+    <thead><tr><th>انبار</th><th>موجودی</th><th>ارزش (تومان)</th></tr></thead>
+    <tbody>
+    {% for stock in product.stocks.all %}
+      <tr class="{% if stock.is_low %}low{% endif %}">
+        <td><a href="{{ stock.warehouse.get_absolute_url }}">{{ stock.warehouse.name }}</a></td>
+        <td class="num">{{ stock.quantity|fa_number }} {{ product.unit }}</td>
+        <td class="num">{{ stock.value|money }}</td>
+      </tr>
+    {% empty %}<tr><td colspan="3" class="empty">در هیچ انباری موجودی ندارد. <a href="{% url 'initial_stock' %}">ثبت موجودی اولیه</a></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+<div class="card">
+  <h2>آخرین گردش‌های این کالا</h2>
+  <div class="table-wrap" style="box-shadow:none"><table>
+    <thead><tr><th>زمان</th><th>انبار</th><th>نوع گردش</th><th>تغییر</th><th>موجودی پس از تغییر</th><th>مرجع</th></tr></thead>
+    <tbody>
+    {% for movement in movements %}
+      <tr>
+        <td class="num">{{ movement.created_at|date:"Y/m/d H:i" }}</td>
+        <td>{{ movement.warehouse.name }}</td>
+        <td>{{ movement.get_movement_type_display }}</td>
+        <td class="num {% if movement.quantity_delta > 0 %}pos{% else %}neg{% endif %}">{{ movement.quantity_delta|fa_number }}</td>
+        <td class="num">{{ movement.balance_after|fa_number }}</td>
+        <td dir="ltr">{{ movement.reference|default:"—" }}</td>
+      </tr>
+    {% empty %}<tr><td colspan="6" class="empty">گردشی ثبت نشده است.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

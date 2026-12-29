@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load inventory_tags %}
+{% block title %}دسته‌بندی‌ها — سامانه انبارداری{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>دسته‌بندی‌های کالا</h1>
+  <div class="actions"><a class="btn" href="{% url 'category_create' %}">دسته‌بندی جدید</a></div>
+</div>
+<div class="table-wrap"><table>
+  <thead><tr><th>نام دسته</th><th>توضیحات</th><th>تعداد کالا</th><th></th></tr></thead>
+  <tbody>
+  {% for category in categories %}
+    <tr>
+      <td>{{ category.name }}</td>
+      <td class="muted">{{ category.description|default:"—" }}</td>
+      <td class="num">{{ category.product_count|fa_number }}</td>
+      <td>
+        <a class="btn btn-ghost btn-sm" href="{% url 'category_update' category.pk %}">ویرایش</a>
+        <a class="btn btn-danger btn-sm" href="{% url 'category_delete' category.pk %}">حذف</a>
+      </td>
+    </tr>
+  {% empty %}<tr><td colspan="4" class="empty">دسته‌بندی‌ای تعریف نشده است.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

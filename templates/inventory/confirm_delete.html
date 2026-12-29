@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}تأیید حذف — سامانه انبارداری{% endblock %}
+{% block content %}
+<div class="page-head"><h1>تأیید حذف</h1></div>
+<div class="card">
+  <p>آیا از حذف «<strong>{{ object }}</strong>» مطمئن هستید؟ این کار برگشت‌پذیر نیست.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-danger">بله، حذف شود</button>
+      <a class="btn btn-ghost" href="{% url back_url %}">انصراف</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

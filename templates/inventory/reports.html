@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}گزارش و خروجی اکسل — سامانه انبارداری{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>گزارش و خروجی اکسل</h1><p class="muted" style="margin:0">هر گزارش به‌صورت فایل اکسل (.xlsx) با سربرگ فارسی دانلود می‌شود.</p></div>
+</div>
+<div class="report-grid">
+  <a class="card report-card" href="{% url 'export_products' %}">
+    <h2>فهرست کالاها</h2><p class="muted" style="margin:0">کد، نام، دسته، قیمت خرید و فروش، حداقل و موجودی کل هر کالا.</p>
+  </a>
+  <a class="card report-card" href="{% url 'export_stock' %}">
+    <h2>موجودی هر انبار</h2><p class="muted" style="margin:0">موجودی و ارزش هر کالا به تفکیک انبار.</p>
+  </a>
+  <a class="card report-card" href="{% url 'export_invoices' %}">
+    <h2>فاکتورها</h2><p class="muted" style="margin:0">شماره، نوع، وضعیت، مشتری، جمع، تخفیف، مالیات و مبلغ نهایی.</p>
+  </a>
+  <a class="card report-card" href="{% url 'export_transfers' %}">
+    <h2>انتقال‌های بین انبار</h2><p class="muted" style="margin:0">هر قلم انتقال با انبار مبدأ و مقصد و تعداد.</p>
+  </a>
+  <a class="card report-card" href="{% url 'export_movements' %}">
+    <h2>کاردکس موجودی</h2><p class="muted" style="margin:0">همه ورود و خروج‌ها با مرجع، زمان و کاربر ثبت‌کننده.</p>
+  </a>
+</div>
+{% endblock %}

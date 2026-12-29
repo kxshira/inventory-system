@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load inventory_tags %}
+{% block title %}کالاها — سامانه انبارداری{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>کالاها</h1><p class="muted" style="margin:0">تعریف و مدیریت کالا</p></div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'category_list' %}">دسته‌بندی‌ها</a>
+    <a class="btn btn-ghost" href="{% url 'export_products' %}">خروجی اکسل</a>
+    <a class="btn" href="{% url 'product_create' %}">تعریف کالای جدید</a>
+  </div>
+</div>
+<form method="get" class="filters">
+  <input class="input grow" type="search" name="q" value="{{ q }}" placeholder="جست‌وجو بر اساس نام یا کد کالا">
+  <select class="input" name="category">
+    <option value="">همه دسته‌ها</option>
+    {% for category in categories %}
+    <option value="{{ category.pk }}" {% if selected_category == category.pk|stringformat:'s' %}selected{% endif %}>{{ category.name }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-ghost" type="submit">جست‌وجو</button>
+</form>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>نام کالا</th><th>کد</th><th>دسته</th><th>واحد</th><th>قیمت خرید</th><th>قیمت فروش</th><th>موجودی کل</th><th>وضعیت</th><th></th></tr></thead>
+    <tbody>
+    {% for product in page %}
+      <tr class="{% if product.is_low_stock %}low{% endif %}">
+        <td><a href="{{ product.get_absolute_url }}">{{ product.name }}</a></td>
+        <td dir="ltr">{{ product.sku }}</td>
+        <td>{{ product.category.name|default:"—" }}</td>
+        <td>{{ product.unit }}</td>
+        <td class="num">{{ product.purchase_price|money }}</td>
+        <td class="num">{{ product.sale_price|money }}</td>
+        <td class="num">{{ product.total_stock|fa_number }}{% if product.is_low_stock %} <span class="badge badge-warn">کم‌موجود</span>{% endif %}</td>
+        <td>{% if product.is_active %}<span class="badge badge-ok">فعال</span>{% else %}<span class="badge">غیرفعال</span>{% endif %}</td>
+        <td><a class="btn btn-ghost btn-sm" href="{% url 'product_update' product.pk %}">ویرایش</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="9" class="empty">کالایی یافت نشد.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "inventory/_pagination.html" %}
+{% endblock %}

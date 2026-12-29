@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load inventory_tags %}
+{% block title %}کاردکس — سامانه انبارداری{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>کاردکس موجودی</h1><p class="muted" style="margin:0">دفتر ثبت همه ورود و خروج‌های انبار</p></div>
+  <div class="actions"><a class="btn btn-ghost" href="{% url 'export_movements' %}">خروجی اکسل</a></div>
+</div>
+<form method="get" class="filters">
+  <input class="input grow" type="search" name="q" value="{{ q }}" placeholder="جست‌وجو: نام کالا، کد کالا یا مرجع">
+  <select class="input" name="warehouse">
+    <option value="">همه انبارها</option>
+    {% for warehouse in warehouses %}
+    <option value="{{ warehouse.pk }}" {% if selected_warehouse == warehouse.pk|stringformat:'s' %}selected{% endif %}>{{ warehouse.name }}</option>
+    {% endfor %}
+  </select>
+  <select class="input" name="type">
+    <option value="">همه انواع گردش</option>
+    {% for value, label in type_choices %}
+    <option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-ghost" type="submit">جست‌وجو</button>
+</form>
+<div class="table-wrap"><table>
+  <thead><tr><th>زمان</th><th>کالا</th><th>انبار</th><th>نوع گردش</th><th>تغییر</th><th>موجودی پس از تغییر</th><th>مرجع</th><th>کاربر</th></tr></thead>
+  <tbody>
+  {% for movement in page %}
+    <tr>
+      <td class="num">{{ movement.created_at|date:"Y/m/d H:i" }}</td>
+      <td>{{ movement.product.name }} <span class="muted small" dir="ltr">{{ movement.product.sku }}</span></td>
+      <td>{{ movement.warehouse.name }}</td>
+      <td>{{ movement.get_movement_type_display }}</td>
+      <td class="num {% if movement.quantity_delta > 0 %}pos{% else %}neg{% endif %}">{{ movement.quantity_delta|fa_number }}</td>
+      <td class="num">{{ movement.balance_after|fa_number }}</td>
+      <td dir="ltr">{{ movement.reference|default:"—" }}</td>
+      <td>{{ movement.created_by.username|default:"—" }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="8" class="empty">گردشی یافت نشد.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include "inventory/_pagination.html" %}
+{% endblock %}

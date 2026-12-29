@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load inventory_tags %}
+{% block title %}انتقال بین انبار — سامانه انبارداری{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>انتقال بین انبار</h1><p class="muted" style="margin:0">جابه‌جایی کالا از یک انبار به انبار دیگر</p></div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'export_transfers' %}">خروجی اکسل</a>
+    <a class="btn" href="{% url 'transfer_create' %}">انتقال جدید</a>
+  </div>
+</div>
+<div class="table-wrap"><table>
+  <thead><tr><th>شماره انتقال</th><th>تاریخ</th><th>انبار مبدأ</th><th>انبار مقصد</th><th>تعداد قلم</th><th>مجموع تعداد</th><th>توضیحات</th></tr></thead>
+  <tbody>
+  {% for transfer in page %}
+    <tr>
+      <td><a href="{{ transfer.get_absolute_url }}" dir="ltr">{{ transfer.number|default:transfer.pk }}</a></td>
+      <td class="num">{{ transfer.date|date:"Y/m/d" }}</td>
+      <td>{{ transfer.source.name }}</td>
+      <td>{{ transfer.destination.name }}</td>
+      <td class="num">{{ transfer.items.count|fa_number }}</td>
+      <td class="num">{{ transfer.total_quantity|fa_number }}</td>
+      <td class="muted">{{ transfer.note|default:"—" }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="empty">انتقالی ثبت نشده است.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include "inventory/_pagination.html" %}
+{% endblock %}

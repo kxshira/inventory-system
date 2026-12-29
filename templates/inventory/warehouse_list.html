@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load inventory_tags %}
+{% block title %}انبارها — سامانه انبارداری{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>انبارها</h1><p class="muted" style="margin:0">تعریف و مدیریت انبار</p></div>
+  <div class="actions"><a class="btn" href="{% url 'warehouse_create' %}">تعریف انبار جدید</a></div>
+</div>
+<div class="table-wrap"><table>
+  <thead><tr><th>نام انبار</th><th>کد</th><th>مسئول</th><th>نشانی</th><th>مجموع موجودی</th><th>ارزش موجودی (تومان)</th><th>وضعیت</th><th></th></tr></thead>
+  <tbody>
+  {% for warehouse in warehouses %}
+    <tr>
+      <td><a href="{{ warehouse.get_absolute_url }}">{{ warehouse.name }}</a></td>
+      <td dir="ltr">{{ warehouse.code }}</td>
+      <td>{{ warehouse.manager|default:"—" }}</td>
+      <td class="muted">{{ warehouse.address|default:"—" }}</td>
+      <td class="num">{{ warehouse.total_quantity|fa_number }}</td>
+      <td class="num">{{ warehouse.stock_value|money }}</td>
+      <td>{% if warehouse.is_active %}<span class="badge badge-ok">فعال</span>{% else %}<span class="badge">غیرفعال</span>{% endif %}</td>
+      <td><a class="btn btn-ghost btn-sm" href="{% url 'warehouse_update' warehouse.pk %}">ویرایش</a></td>
+    </tr>
+  {% empty %}<tr><td colspan="8" class="empty">انباری تعریف نشده است.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

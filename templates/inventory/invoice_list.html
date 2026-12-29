@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load inventory_tags %}
+{% block title %}فاکتورها — سامانه انبارداری{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>فاکتورها</h1><p class="muted" style="margin:0">صدور و مدیریت فاکتور فروش و خرید</p></div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'export_invoices' %}">خروجی اکسل</a>
+    <a class="btn btn-ghost" href="{% url 'purchase_invoice_create' %}">فاکتور خرید</a>
+    <a class="btn" href="{% url 'invoice_create' %}">صدور فاکتور فروش</a>
+  </div>
+</div>
+<form method="get" class="filters">
+  <input class="input grow" type="search" name="q" value="{{ q }}" placeholder="جست‌وجو: شماره فاکتور یا نام مشتری">
+  <select class="input" name="type">
+    <option value="">همه انواع</option>
+    {% for value, label in type_choices %}
+    <option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <select class="input" name="status">
+    <option value="">همه وضعیت‌ها</option>
+    {% for value, label in status_choices %}
+    <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-ghost" type="submit">جست‌وجو</button>
+</form>
+<div class="table-wrap"><table>
+  <thead><tr><th>شماره فاکتور</th><th>نوع</th><th>مشتری / تأمین‌کننده</th><th>انبار</th><th>تاریخ</th><th>وضعیت</th><th>مبلغ نهایی (تومان)</th></tr></thead>
+  <tbody>
+  {% for invoice in page %}
+    <tr>
+      <td><a href="{{ invoice.get_absolute_url }}" dir="ltr">{{ invoice.number|default:"پیش‌نویس" }}</a></td>
+      <td>{{ invoice.get_invoice_type_display }}</td>
+      <td>{{ invoice.party_name }}</td>
+      <td>{{ invoice.warehouse.name }}</td>
+      <td class="num">{{ invoice.date|date:"Y/m/d" }}</td>
+      <td>
+        {% if invoice.status == 'paid' %}<span class="badge badge-ok">{{ invoice.get_status_display }}</span>
+        {% elif invoice.status == 'cancelled' %}<span class="badge badge-danger">{{ invoice.get_status_display }}</span>
+        {% elif invoice.status == 'issued' %}<span class="badge badge-dark">{{ invoice.get_status_display }}</span>
+        {% else %}<span class="badge">{{ invoice.get_status_display }}</span>{% endif %}
+      </td>
+      <td class="num">{{ invoice.grand_total|money }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="empty">فاکتوری یافت نشد.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include "inventory/_pagination.html" %}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load inventory_tags %}
+{% block title %}موجودی انبارها — سامانه انبارداری{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>موجودی انبارها</h1><p class="muted" style="margin:0">موجودی هر کالا در هر انبار</p></div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'export_stock' %}">خروجی اکسل</a>
+    <a class="btn btn-ghost" href="{% url 'stock_adjust' %}">اصلاح دستی موجودی</a>
+    <a class="btn" href="{% url 'initial_stock' %}">ثبت موجودی اولیه</a>
+  </div>
+</div>
+<form method="get" class="filters">
+  <input class="input grow" type="search" name="q" value="{{ q }}" placeholder="جست‌وجو بر اساس نام یا کد کالا">
+  <select class="input" name="warehouse">
+    <option value="">همه انبارها</option>
+    {% for warehouse in warehouses %}
+    <option value="{{ warehouse.pk }}" {% if selected_warehouse == warehouse.pk|stringformat:'s' %}selected{% endif %}>{{ warehouse.name }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-ghost" type="submit">جست‌وجو</button>
+</form>
+<div class="table-wrap"><table>
+  <thead><tr><th>انبار</th><th>کالا</th><th>کد</th><th>دسته</th><th>موجودی</th><th>حداقل موجودی</th><th>ارزش (تومان)</th></tr></thead>
+  <tbody>
+  {% for stock in page %}
+    <tr class="{% if stock.is_low %}low{% endif %}">
+      <td><a href="{{ stock.warehouse.get_absolute_url }}">{{ stock.warehouse.name }}</a></td>
+      <td><a href="{{ stock.product.get_absolute_url }}">{{ stock.product.name }}</a></td>
+      <td dir="ltr">{{ stock.product.sku }}</td>
+      <td>{{ stock.product.category.name|default:"—" }}</td>
+      <td class="num">{{ stock.quantity|fa_number }} {{ stock.product.unit }}{% if stock.is_low %} <span class="badge badge-warn">کم‌موجود</span>{% endif %}</td>
+      <td class="num">{{ stock.product.min_stock|fa_number }}</td>
+      <td class="num">{{ stock.value|money }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="empty">موجودی‌ای ثبت نشده است.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include "inventory/_pagination.html" %}
+{% endblock %}

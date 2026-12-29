@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load inventory_tags %}
+{% block title %}فاکتور {{ invoice.number|default:"پیش‌نویس" }} — سامانه انبارداری{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>فاکتور {{ invoice.get_invoice_type_display }} {% if invoice.number %}<span dir="ltr">{{ invoice.number }}</span>{% endif %}</h1>
+    <p class="muted" style="margin:0">
+      {% if invoice.status == 'paid' %}<span class="badge badge-ok">{{ invoice.get_status_display }}</span>
+      {% elif invoice.status == 'cancelled' %}<span class="badge badge-danger">{{ invoice.get_status_display }}</span>
+      {% elif invoice.status == 'issued' %}<span class="badge badge-dark">{{ invoice.get_status_display }}</span>
+      {% else %}<span class="badge">{{ invoice.get_status_display }}</span>{% endif %}
+    </p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'invoice_print' invoice.pk %}">نسخه چاپی</a>
+    {% if invoice.status == 'draft' %}
+    <a class="btn btn-ghost" href="{% url 'invoice_update' invoice.pk %}">ویرایش</a>
+    <form method="post" action="{% url 'invoice_issue' invoice.pk %}" style="margin:0">{% csrf_token %}
+      <button type="submit" class="btn">صدور فاکتور</button></form>
+    <a class="btn btn-danger" href="{% url 'invoice_delete' invoice.pk %}">حذف پیش‌نویس</a>
+    {% endif %}
+    {% if invoice.status == 'issued' %}
+    <form method="post" action="{% url 'invoice_pay' invoice.pk %}" style="margin:0">{% csrf_token %}
+      <button type="submit" class="btn">ثبت پرداخت</button></form>
+    {% endif %}
+    {% if invoice.status != 'cancelled' %}
+    <form method="post" action="{% url 'invoice_cancel' invoice.pk %}" style="margin:0"
+          onsubmit="return confirm('فاکتور باطل شود؟ اثر آن بر موجودی انبار برگردانده می‌شود.')">{% csrf_token %}
+      <button type="submit" class="btn btn-danger">ابطال فاکتور</button></form>
+    {% endif %}
+    <a class="btn btn-ghost" href="{% url 'invoice_list' %}">بازگشت</a>
+  </div>
+</div>
+<div class="card"><div class="kv">
+  <div><div class="k">{{ invoice.party_label }}</div><div class="v">{{ invoice.party_name }}</div></div>
+  <div><div class="k">تلفن</div><div class="v num">{{ invoice.party_phone|default:"—" }}</div></div>
+  <div><div class="k">نشانی</div><div class="v">{{ invoice.party_address|default:"—" }}</div></div>
+  <div><div class="k">انبار</div><div class="v">{{ invoice.warehouse.name }}</div></div>
+  <div><div class="k">تاریخ فاکتور</div><div class="v num">{{ invoice.date|date:"Y/m/d" }}</div></div>
+  <div><div class="k">ثبت‌کننده</div><div class="v">{{ invoice.created_by.username|default:"—" }}</div></div>
+</div>
+{% if invoice.note %}<p style="margin:16px 0 0">{{ invoice.note }}</p>{% endif %}
+</div>
+<div class="card">
+  <h2>اقلام فاکتور</h2>
+  <div class="table-wrap" style="box-shadow:none"><table>
+    <thead><tr><th>کالا</th><th>کد</th><th>تعداد</th><th>قیمت واحد (تومان)</th><th>جمع ردیف (تومان)</th></tr></thead>
+    <tbody>
+    {% for item in invoice.items.all %}
+      <tr>
+        <td><a href="{{ item.product.get_absolute_url }}">{{ item.product.name }}</a></td>
+        <td dir="ltr">{{ item.product.sku }}</td>
+        <td class="num">{{ item.quantity|fa_number }} {{ item.product.unit }}</td>
+        <td class="num">{{ item.unit_price|money }}</td>
+        <td class="num">{{ item.line_total|money }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="totals" style="margin-top:14px"><table>
+    <tr><td>جمع اقلام</td><td class="num">{{ invoice.subtotal|money }} تومان</td></tr>
+    <tr><td>تخفیف ({{ invoice.discount_percent|fa_number }}٪)</td><td class="num">{{ invoice.discount_amount|money }} تومان</td></tr>
+    <tr><td>مالیات بر ارزش افزوده ({{ invoice.tax_percent|fa_number }}٪)</td><td class="num">{{ invoice.tax_amount|money }} تومان</td></tr>
+    <tr><td class="grand">مبلغ نهایی</td><td class="num grand">{{ invoice.grand_total|money }} تومان</td></tr>
+  </table></div>
+</div>
+{% endblock %}

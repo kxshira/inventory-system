@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load inventory_tags %}
+{% block title %}{{ warehouse.name }} — سامانه انبارداری{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ warehouse.name }}</h1><p class="muted" style="margin:0">کد انبار: <span dir="ltr">{{ warehouse.code }}</span></p></div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'warehouse_update' warehouse.pk %}">ویرایش</a>
+    <a class="btn btn-danger" href="{% url 'warehouse_delete' warehouse.pk %}">حذف</a>
+    <a class="btn btn-ghost" href="{% url 'warehouse_list' %}">بازگشت</a>
+  </div>
+</div>
+<div class="card"><div class="kv">
+  <div><div class="k">مسئول انبار</div><div class="v">{{ warehouse.manager|default:"—" }}</div></div>
+  <div><div class="k">نشانی / محل</div><div class="v">{{ warehouse.address|default:"—" }}</div></div>
+  <div><div class="k">مجموع موجودی</div><div class="v num">{{ warehouse.total_quantity|fa_number }}</div></div>
+  <div><div class="k">ارزش موجودی</div><div class="v num">{{ warehouse.stock_value|money }} تومان</div></div>
+  <div><div class="k">وضعیت</div><div class="v">{% if warehouse.is_active %}فعال{% else %}غیرفعال{% endif %}</div></div>
+</div></div>
+<div class="card">
+  <h2>موجودی این انبار</h2>
+  <div class="table-wrap" style="box-shadow:none"><table>
+    <thead><tr><th>کالا</th><th>کد</th><th>دسته</th><th>موجودی</th><th>حداقل موجودی</th><th>ارزش (تومان)</th></tr></thead>
+    <tbody>
+    {% for stock in stocks %}
+      <tr class="{% if stock.is_low %}low{% endif %}">
+        <td><a href="{{ stock.product.get_absolute_url }}">{{ stock.product.name }}</a></td>
+        <td dir="ltr">{{ stock.product.sku }}</td>
+        <td>{{ stock.product.category.name|default:"—" }}</td>
+        <td class="num">{{ stock.quantity|fa_number }} {{ stock.product.unit }}{% if stock.is_low %} <span class="badge badge-warn">کم‌موجود</span>{% endif %}</td>
+        <td class="num">{{ stock.product.min_stock|fa_number }}</td>
+        <td class="num">{{ stock.value|money }}</td>
+      </tr>
+    {% empty %}<tr><td colspan="6" class="empty">این انبار موجودی ندارد. <a href="{% url 'initial_stock' %}">ثبت موجودی اولیه</a></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+<div class="card">
+  <h2>آخرین گردش‌های این انبار</h2>
+  <div class="table-wrap" style="box-shadow:none"><table>
+    <thead><tr><th>زمان</th><th>کالا</th><th>نوع گردش</th><th>تغییر</th><th>مرجع</th></tr></thead>
+    <tbody>
+    {% for movement in movements %}
+      <tr>
+        <td class="num">{{ movement.created_at|date:"Y/m/d H:i" }}</td>
+        <td>{{ movement.product.name }}</td>
+        <td>{{ movement.get_movement_type_display }}</td>
+        <td class="num {% if movement.quantity_delta > 0 %}pos{% else %}neg{% endif %}">{{ movement.quantity_delta|fa_number }}</td>
+        <td dir="ltr">{{ movement.reference|default:"—" }}</td>
+      </tr>
+    {% empty %}<tr><td colspan="5" class="empty">گردشی ثبت نشده است.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

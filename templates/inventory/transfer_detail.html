@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load inventory_tags %}
+{% block title %}انتقال {{ transfer.number }} — سامانه انبارداری{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>انتقال <span dir="ltr">{{ transfer.number }}</span></h1>
+  <p class="muted" style="margin:0">{{ transfer.source.name }} ← {{ transfer.destination.name }}</p></div>
+  <div class="actions"><a class="btn btn-ghost" href="{% url 'transfer_list' %}">بازگشت</a></div>
+</div>
+<div class="card"><div class="kv">
+  <div><div class="k">انبار مبدأ</div><div class="v">{{ transfer.source.name }}</div></div>
+  <div><div class="k">انبار مقصد</div><div class="v">{{ transfer.destination.name }}</div></div>
+  <div><div class="k">تاریخ انتقال</div><div class="v num">{{ transfer.date|date:"Y/m/d" }}</div></div>
+  <div><div class="k">ثبت‌کننده</div><div class="v">{{ transfer.created_by.username|default:"—" }}</div></div>
+  <div><div class="k">مجموع تعداد</div><div class="v num">{{ transfer.total_quantity|fa_number }}</div></div>
+</div>
+{% if transfer.note %}<p style="margin:16px 0 0">{{ transfer.note }}</p>{% endif %}
+</div>
+<div class="card">
+  <h2>اقلام انتقال</h2>
+  <div class="table-wrap" style="box-shadow:none"><table>
+    <thead><tr><th>کالا</th><th>کد</th><th>تعداد</th><th>واحد</th></tr></thead>
+    <tbody>
+    {% for item in transfer.items.all %}
+      <tr>
+        <td><a href="{{ item.product.get_absolute_url }}">{{ item.product.name }}</a></td>
+        <td dir="ltr">{{ item.product.sku }}</td>
+        <td class="num">{{ item.quantity|fa_number }}</td>
+        <td>{{ item.product.unit }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="muted small">این انتقال اجرا شده است؛ موجودی هر دو انبار و کاردکس به‌روز شده‌اند و سند انتقال قابل ویرایش یا حذف نیست.</p>
+</div>
+{% endblock %}

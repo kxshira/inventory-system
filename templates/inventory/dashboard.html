@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load inventory_tags %}
+{% block title %}داشبورد — سامانه انبارداری{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>داشبورد</h1><p class="muted" style="margin:0">خلاصه وضعیت انبارها و موجودی</p></div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'transfer_create' %}">انتقال جدید</a>
+    <a class="btn" href="{% url 'invoice_create' %}">صدور فاکتور فروش</a>
+  </div>
+</div>
+
+<div class="grid grid-stats">
+  <div class="card"><div class="stat-label">تعداد کالا</div><div class="stat-value num">{{ product_count|fa_number }}</div></div>
+  <div class="card"><div class="stat-label">تعداد انبار فعال</div><div class="stat-value num">{{ warehouse_count|fa_number }}</div></div>
+  <div class="card"><div class="stat-label">مجموع موجودی (واحد)</div><div class="stat-value num">{{ total_quantity|fa_number }}</div></div>
+  <div class="card"><div class="stat-label">ارزش موجودی (تومان)</div><div class="stat-value num">{{ stock_value|money }}</div></div>
+  <div class="card"><div class="stat-label">کالای کم‌موجود</div><div class="stat-value num">{{ low_stock_count|fa_number }}</div></div>
+</div>
+
+{% if low_stock %}
+<div class="card">
+  <h2>هشدار کمبود موجودی</h2>
+  <div class="table-wrap" style="box-shadow:none">
+    <table>
+      <thead><tr><th>کالا</th><th>کد</th><th>موجودی کل</th><th>حداقل موجودی</th><th></th></tr></thead>
+      <tbody>
+      {% for product in low_stock %}
+        <tr class="low">
+          <td><a href="{{ product.get_absolute_url }}">{{ product.name }}</a></td>
+          <td dir="ltr">{{ product.sku }}</td>
+          <td class="num">{{ product.total_stock|fa_number }} {{ product.unit }}</td>
+          <td class="num">{{ product.min_stock|fa_number }}</td>
+          <td><span class="badge badge-warn">کم‌موجود</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2>انبارها</h2>
+    {% if warehouses %}
+    <div class="table-wrap" style="box-shadow:none"><table>
+      <thead><tr><th>انبار</th><th>کد</th><th>قلم کالا</th><th>موجودی</th><th>ارزش (تومان)</th></tr></thead>
+      <tbody>
+      {% for warehouse in warehouses %}
+        <tr>
+          <td><a href="{{ warehouse.get_absolute_url }}">{{ warehouse.name }}</a></td>
+          <td dir="ltr">{{ warehouse.code }}</td>
+          <td class="num">{{ warehouse.items|fa_number }}</td>
+          <td class="num">{{ warehouse.total_quantity|fa_number }}</td>
+          <td class="num">{{ warehouse.stock_value|money }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<p class="muted">هنوز انباری تعریف نشده است. <a href="{% url 'warehouse_create' %}">تعریف انبار</a></p>{% endif %}
+  </div>
+
+  <div class="card">
+    <h2>آخرین گردش‌های موجودی</h2>
+    {% if recent_movements %}
+    <div class="table-wrap" style="box-shadow:none"><table>
+      <thead><tr><th>کالا</th><th>انبار</th><th>نوع</th><th>تغییر</th></tr></thead>
+      <tbody>
+      {% for movement in recent_movements %}
+        <tr>
+          <td>{{ movement.product.name }}</td>
+          <td>{{ movement.warehouse.name }}</td>
+          <td>{{ movement.get_movement_type_display }}</td>
+          <td class="num {% if movement.quantity_delta > 0 %}pos{% else %}neg{% endif %}">{{ movement.quantity_delta|fa_number }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <p class="small"><a href="{% url 'movement_list' %}">مشاهده کاردکس کامل</a></p>
+    {% else %}<p class="muted">هنوز گردشی ثبت نشده است.</p>{% endif %}
+  </div>
+
+  <div class="card">
+    <h2>آخرین فاکتورها</h2>
+    {% if recent_invoices %}
+    <div class="table-wrap" style="box-shadow:none"><table>
+      <thead><tr><th>شماره</th><th>نوع</th><th>مشتری / تأمین‌کننده</th><th>وضعیت</th><th>مبلغ (تومان)</th></tr></thead>
+      <tbody>
+      {% for invoice in recent_invoices %}
+        <tr>
+          <td><a href="{{ invoice.get_absolute_url }}" dir="ltr">{{ invoice.number|default:invoice.pk }}</a></td>
+          <td>{{ invoice.get_invoice_type_display }}</td>
+          <td>{{ invoice.party_name }}</td>
+          <td><span class="badge">{{ invoice.get_status_display }}</span></td>
+          <td class="num">{{ invoice.grand_total|money }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<p class="muted">هنوز فاکتوری ثبت نشده است.</p>{% endif %}
+  </div>
+
+  <div class="card">
+    <h2>آخرین انتقال‌های بین انبار</h2>
+    {% if recent_transfers %}
+    <div class="table-wrap" style="box-shadow:none"><table>
+      <thead><tr><th>شماره</th><th>از</th><th>به</th><th>تعداد کل</th></tr></thead>
+      <tbody>
+      {% for transfer in recent_transfers %}
+        <tr>
+          <td><a href="{{ transfer.get_absolute_url }}" dir="ltr">{{ transfer.number|default:transfer.pk }}</a></td>
+          <td>{{ transfer.source.name }}</td>
+          <td>{{ transfer.destination.name }}</td>
+          <td class="num">{{ transfer.total_quantity|fa_number }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<p class="muted">هنوز انتقالی ثبت نشده است.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
