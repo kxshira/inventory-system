@@ -40,6 +40,17 @@ def _response(wb, filename):
     return response
 
 
+def _safe(value):
+    """جلوگیری از تزریق فرمول در اکسل: سلول متنی با = + - @ شروع نشود."""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
+
+
+def _append(ws, row):
+    ws.append([_safe(value) for value in row])
+
+
 def _money_cells(ws, columns):
     for row in ws.iter_rows(min_row=2):
         for index in columns:
@@ -57,7 +68,7 @@ def products_xlsx():
     products = (Product.objects.select_related("category")
                 .prefetch_related("stocks", "attributes"))
     for p in products:
-        ws.append([
+        _append(ws, [
             p.sku, p.name, p.category.name if p.category else "—",
             p.attributes_summary or "—", p.unit,
             float(p.purchase_price), float(p.sale_price), p.min_stock,
@@ -77,7 +88,7 @@ def stock_xlsx():
     stocks = (Stock.objects.select_related("product", "product__category", "warehouse")
               .order_by("warehouse__name", "product__name"))
     for s in stocks:
-        ws.append([
+        _append(ws, [
             s.warehouse.name, s.warehouse.code, s.product.sku, s.product.name,
             s.product.category.name if s.product.category else "—",
             s.quantity, s.product.unit, s.product.min_stock, float(s.value),
@@ -96,7 +107,7 @@ def invoices_xlsx():
     invoices = (Invoice.objects.select_related("warehouse")
                 .prefetch_related("items").order_by("-date", "-id"))
     for inv in invoices:
-        ws.append([
+        _append(ws, [
             inv.number or f"#{inv.pk}", inv.get_invoice_type_display(),
             inv.get_status_display(), inv.party_name, inv.warehouse.name,
             inv.date.isoformat(), float(inv.subtotal), float(inv.discount_amount),
@@ -116,7 +127,7 @@ def movements_xlsx():
     movements = (StockMovement.objects.select_related("product", "warehouse", "created_by")
                  .order_by("-created_at", "-id"))
     for m in movements:
-        ws.append([
+        _append(ws, [
             timezone.localtime(m.created_at).strftime("%Y-%m-%d %H:%M"),
             m.product.sku, m.product.name, m.warehouse.name,
             m.get_movement_type_display(), m.quantity_delta, m.balance_after,
@@ -137,7 +148,7 @@ def transfers_xlsx():
                  .prefetch_related("items__product").order_by("-date", "-id"))
     for t in transfers:
         for item in t.items.all():
-            ws.append([
+            _append(ws, [
                 t.number or f"#{t.pk}", t.date.isoformat(), t.source.name,
                 t.destination.name, item.product.sku, item.product.name,
                 item.quantity, t.note,
@@ -157,7 +168,7 @@ def price_list_xlsx():
                 .select_related("category").prefetch_related("attributes")
                 .order_by("category__name", "name"))
     for p in products:
-        ws.append([
+        _append(ws, [
             p.sku, p.name, p.category.name if p.category else "—",
             p.attributes_summary or "—", p.unit, float(p.sale_price),
         ])

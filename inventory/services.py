@@ -22,8 +22,12 @@ def adjust_stock(*, product, warehouse, delta, movement_type,
     """
     if delta == 0:
         raise ValidationError("تغییر موجودی نمی‌تواند صفر باشد.")
+    if abs(delta) > 1_000_000_000:
+        raise ValidationError("تغییر موجودی بیش از حد مجاز است.")
     stock = _locked_stock(product, warehouse)
     new_quantity = stock.quantity + delta
+    if new_quantity > 2_147_483_647:
+        raise ValidationError("موجودی از حد مجاز بیشتر می‌شود.")
     if new_quantity < 0:
         raise ValidationError(
             f"موجودی «{product.name}» در «{warehouse.name}» کافی نیست: "
@@ -43,6 +47,12 @@ def adjust_stock(*, product, warehouse, delta, movement_type,
 def set_initial_stock(*, product, warehouse, quantity, user=None):
     if quantity <= 0:
         raise ValidationError("موجودی اولیه باید بزرگ‌تر از صفر باشد.")
+    if StockMovement.objects.filter(
+            product=product, warehouse=warehouse,
+            movement_type=StockMovement.Type.INITIAL).exists():
+        raise ValidationError(
+            "موجودی اولیه این کالا در این انبار قبلاً ثبت شده است؛ "
+            "برای تغییر از «اصلاح دستی موجودی» استفاده کنید.")
     return adjust_stock(
         product=product, warehouse=warehouse, delta=quantity,
         movement_type=StockMovement.Type.INITIAL,
@@ -62,14 +72,20 @@ def manual_adjustment(*, product, warehouse, delta, note="", user=None):
 @transaction.atomic
 def execute_transfer(transfer, user=None):
     """انتقال ثبت‌شده را اجرا می‌کند: کسر از مبدأ، افزودن به مقصد، ثبت کاردکس."""
+    transfer = Transfer.objects.select_for_update().get(pk=transfer.pk)
+    if transfer.executed:
+        raise ValidationError("این انتقال قبلاً اجرا شده است.")
     if transfer.source_id == transfer.destination_id:
         raise ValidationError("انبار مبدأ و مقصد نمی‌توانند یکسان باشند.")
+    if not transfer.source.is_active or not transfer.destination.is_active:
+        raise ValidationError("انبار مبدأ و مقصد باید فعال باشند.")
     items = list(transfer.items.select_related("product").all())
     if not items:
         raise ValidationError("انتقال باید دست‌کم یک قلم کالا داشته باشد.")
+    if any(not item.product.is_active for item in items):
+        raise ValidationError("انتقال کالای غیرفعال ممکن نیست.")
     if not transfer.number:
         transfer.number = f"TRF-{1000 + transfer.pk}"
-        transfer.save(update_fields=["number"])
     # قفل‌کردن ردیف‌ها با ترتیب ثابت برای جلوگیری از بن‌بست (deadlock)
     for item in sorted(items, key=lambda i: i.product_id):
         adjust_stock(
@@ -86,6 +102,8 @@ def execute_transfer(transfer, user=None):
             reference=transfer.number,
             note=f"انتقال از {transfer.source.name}", user=user,
         )
+    transfer.executed = True
+    transfer.save(update_fields=["number", "executed", "updated_at"])
     return transfer
 
 
@@ -119,9 +137,13 @@ def issue_invoice(invoice, user=None):
     invoice = Invoice.objects.select_for_update().get(pk=invoice.pk)
     if invoice.status != Invoice.Status.DRAFT:
         raise ValidationError("فقط فاکتور پیش‌نویس قابل صدور است.")
+    if not invoice.warehouse.is_active:
+        raise ValidationError("صدور فاکتور برای انبار غیرفعال ممکن نیست.")
     items = list(invoice.items.select_related("product").all())
     if not items:
         raise ValidationError("فاکتور باید دست‌کم یک قلم کالا داشته باشد.")
+    if any(not item.product.is_active for item in items):
+        raise ValidationError("صدور فاکتور برای کالای غیرفعال ممکن نیست.")
     if not invoice.number:
         prefix = "INV" if invoice.invoice_type == Invoice.Type.SALE else "PUR"
         invoice.number = f"{prefix}-{1000 + invoice.pk}"

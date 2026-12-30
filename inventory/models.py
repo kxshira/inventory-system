@@ -196,6 +196,7 @@ class Transfer(TimeStamped):
     """انتقال کالا بین دو انبار؛ پس از ثبت بلافاصله اجرا می‌شود."""
 
     number = models.CharField("شماره انتقال", max_length=30, unique=True, blank=True)
+    executed = models.BooleanField("اجرا شده", default=False)
     source = models.ForeignKey(Warehouse, verbose_name="انبار مبدأ",
                                on_delete=models.PROTECT, related_name="transfers_out")
     destination = models.ForeignKey(Warehouse, verbose_name="انبار مقصد",

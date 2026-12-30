@@ -439,3 +439,96 @@ class DeleteRowButtonTests(InventoryBase):
         self.assertEqual(transfer.items.count(), 2)
         self.assertEqual(self.stock_qty(self.product, self.w2), 2)
         self.assertEqual(self.stock_qty(self.product2, self.w2), 4)
+
+
+class QARegressionTests(InventoryBase):
+    """رگرسیون باگ‌های QA سخت‌گیرانه پیش از تحویل."""
+
+    def test_bad_filter_params_do_not_500(self):
+        for url in ["/products/?category=abc", "/stock/?warehouse=abc",
+                    "/movements/?warehouse=xyz", "/price-list/?category=1x"]:
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+
+    def test_delete_product_with_draft_invoice_deactivates(self):
+        product = Product.objects.create(
+            name="پیش‌نویس", sku="EL-D", purchase_price=1, sale_price=2)
+        invoice = Invoice.objects.create(
+            party_name="x", warehouse=self.w1, date=timezone.localdate())
+        invoice.items.create(product=product, quantity=1, unit_price=2)
+        response = self.client.post(reverse("product_delete", args=[product.pk]))
+        self.assertRedirects(response, reverse("product_list"))
+        product.refresh_from_db()
+        self.assertFalse(product.is_active)
+
+    def test_delete_warehouse_with_draft_invoice_deactivates(self):
+        warehouse = Warehouse.objects.create(name="موقت", code="WH-T")
+        Invoice.objects.create(
+            party_name="x", warehouse=warehouse, date=timezone.localdate())
+        response = self.client.post(
+            reverse("warehouse_delete", args=[warehouse.pk]))
+        self.assertRedirects(response, reverse("warehouse_list"))
+        warehouse.refresh_from_db()
+        self.assertFalse(warehouse.is_active)
+
+    def test_transfer_cannot_execute_twice(self):
+        transfer = services.create_transfer(
+            source=self.w1, destination=self.w2, date=timezone.localdate(),
+            note="", items=[(self.product, 3)], user=self.user)
+        self.assertTrue(transfer.executed)
+        with self.assertRaises(ValidationError):
+            services.execute_transfer(transfer, user=self.user)
+        self.assertEqual(self.stock_qty(self.product, self.w1), 17)
+        self.assertEqual(self.stock_qty(self.product, self.w2), 3)
+
+    def test_initial_stock_cannot_be_registered_twice(self):
+        with self.assertRaises(ValidationError):
+            services.set_initial_stock(
+                product=self.product, warehouse=self.w1, quantity=5,
+                user=self.user)
+        self.assertEqual(self.stock_qty(self.product, self.w1), 20)
+
+    def test_huge_adjustment_rejected(self):
+        response = self.client.post(reverse("stock_adjust"), {
+            "product": self.product.pk, "warehouse": self.w1.pk,
+            "delta": "999999999999", "note": ""})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.stock_qty(self.product, self.w1), 20)
+        with self.assertRaises(ValidationError):
+            services.manual_adjustment(
+                product=self.product, warehouse=self.w1,
+                delta=2_000_000_000, user=self.user)
+
+    def test_issue_invoice_inactive_warehouse_or_product_blocked(self):
+        invoice = Invoice.objects.create(
+            party_name="x", warehouse=self.w1, date=timezone.localdate())
+        invoice.items.create(product=self.product, quantity=1,
+                             unit_price=Decimal("1000000"))
+        self.w1.is_active = False
+        self.w1.save(update_fields=["is_active"])
+        with self.assertRaises(ValidationError):
+            services.issue_invoice(invoice, user=self.user)
+        self.w1.is_active = True
+        self.w1.save(update_fields=["is_active"])
+        self.product.is_active = False
+        self.product.save(update_fields=["is_active"])
+        with self.assertRaises(ValidationError):
+            services.issue_invoice(invoice, user=self.user)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, Invoice.Status.DRAFT)
+        self.assertEqual(self.stock_qty(self.product, self.w1), 20)
+
+    def test_xlsx_formula_injection_neutralized(self):
+        Product.objects.create(
+            name="=HYPERLINK(evil)", sku="=2+5",
+            purchase_price=1, sale_price=2)
+        response = self.client.get(reverse("export_products"))
+        sheet = load_workbook(io.BytesIO(response.content)).active
+        formulas = [c.value for row in sheet.iter_rows(min_row=2) for c in row
+                    if c.data_type == "f"]
+        self.assertEqual(formulas, [])
+
+    def test_admin_cannot_delete_stock(self):
+        stock = Stock.objects.get(product=self.product, warehouse=self.w1)
+        self.client.post(f"/admin/inventory/stock/{stock.pk}/delete/",
+                         {"post": "yes"})
+        self.assertTrue(Stock.objects.filter(pk=stock.pk).exists())

@@ -26,6 +26,12 @@ def _paginate(request, queryset, per_page=25):
     return Paginator(queryset, per_page).get_page(request.GET.get("page"))
 
 
+def _int_param(request, name):
+    """پارامتر عددی GET؛ مقدار نامعتبر یعنی «بدون فیلتر» (نه خطای ۵۰۰)."""
+    raw = request.GET.get(name, "")
+    return str(int(raw)) if raw.isdigit() else ""
+
+
 # ---------------------------------------------------------------- داشبورد
 @login_required
 def dashboard(request):
@@ -57,7 +63,7 @@ def product_list(request):
     products = (Product.objects.select_related("category")
                 .prefetch_related("stocks", "attributes"))
     query = request.GET.get("q", "").strip()
-    category_id = request.GET.get("category", "")
+    category_id = _int_param(request, "category")
     if query:
         products = products.filter(Q(name__icontains=query) | Q(sku__icontains=query))
     if category_id:
@@ -114,12 +120,15 @@ def product_update(request, pk):
 def product_delete(request, pk):
     product = get_object_or_404(Product, pk=pk)
     if request.method == "POST":
-        if product.total_stock > 0 or product.movements.exists():
+        if (product.total_stock > 0 or product.movements.exists()
+                or product.invoiceitem_set.exists()
+                or product.transferitem_set.exists()):
             product.is_active = False
             product.save(update_fields=["is_active"])
             messages.warning(
                 request,
-                "این کالا موجودی یا سابقه گردش دارد؛ به‌جای حذف، غیرفعال شد.")
+                "این کالا موجودی یا سابقه گردش/فاکتور/انتقال دارد؛ "
+                "به‌جای حذف، غیرفعال شد.")
         else:
             product.delete()
             messages.success(request, "کالا حذف شد.")
@@ -217,12 +226,16 @@ def warehouse_update(request, pk):
 def warehouse_delete(request, pk):
     warehouse = get_object_or_404(Warehouse, pk=pk)
     if request.method == "POST":
-        if warehouse.total_quantity > 0 or warehouse.movements.exists():
+        if (warehouse.total_quantity > 0 or warehouse.movements.exists()
+                or warehouse.invoices.exists()
+                or warehouse.transfers_out.exists()
+                or warehouse.transfers_in.exists()):
             warehouse.is_active = False
             warehouse.save(update_fields=["is_active"])
             messages.warning(
                 request,
-                "این انبار موجودی یا سابقه گردش دارد؛ به‌جای حذف، غیرفعال شد.")
+                "این انبار موجودی یا سابقه گردش/فاکتور/انتقال دارد؛ "
+                "به‌جای حذف، غیرفعال شد.")
         else:
             warehouse.delete()
             messages.success(request, "انبار حذف شد.")
@@ -236,7 +249,7 @@ def warehouse_delete(request, pk):
 def stock_list(request):
     stocks = Stock.objects.select_related(
         "product", "product__category", "warehouse")
-    warehouse_id = request.GET.get("warehouse", "")
+    warehouse_id = _int_param(request, "warehouse")
     query = request.GET.get("q", "").strip()
     if warehouse_id:
         stocks = stocks.filter(warehouse_id=warehouse_id)
@@ -501,7 +514,7 @@ def invoice_cancel(request, pk):
 def movement_list(request):
     movements = StockMovement.objects.select_related(
         "product", "warehouse", "created_by")
-    warehouse_id = request.GET.get("warehouse", "")
+    warehouse_id = _int_param(request, "warehouse")
     movement_type = request.GET.get("type", "")
     query = request.GET.get("q", "").strip()
     if warehouse_id:
@@ -562,7 +575,7 @@ def price_list(request):
                 .select_related("category").prefetch_related("attributes")
                 .order_by("category__name", "name"))
     query = request.GET.get("q", "").strip()
-    category_id = request.GET.get("category", "")
+    category_id = _int_param(request, "category")
     if query:
         products = products.filter(Q(name__icontains=query) | Q(sku__icontains=query))
     if category_id:

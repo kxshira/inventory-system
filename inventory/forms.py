@@ -167,6 +167,7 @@ class StockAdjustmentForm(forms.Form):
         label="انبار", queryset=Warehouse.objects.filter(is_active=True),
         widget=forms.Select(SELECT))
     delta = forms.IntegerField(
+        min_value=-1_000_000_000, max_value=1_000_000_000,
         label="تغییر موجودی (مثبت = ورود، منفی = خروج)",
         widget=forms.NumberInput(INPUT),
         help_text="مثلاً ۱۰ برای افزودن ده واحد و ‎-۳ برای کسر سه واحد.")
@@ -188,4 +189,5 @@ class InitialStockForm(forms.Form):
         label="انبار", queryset=Warehouse.objects.filter(is_active=True),
         widget=forms.Select(SELECT))
     quantity = forms.IntegerField(
-        label="موجودی اولیه", min_value=1, widget=forms.NumberInput({**INPUT, "min": 1}))
+        label="موجودی اولیه", min_value=1, max_value=1_000_000_000,
+        widget=forms.NumberInput({**INPUT, "min": 1}))

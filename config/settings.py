@@ -70,8 +70,14 @@ def _database_from_url(url):
     if scheme not in engines:
         raise ValueError(f"Unsupported DATABASE_URL scheme: {scheme}")
     if scheme == "sqlite":
-        name = unquote(parsed.path.lstrip("/")) or str(BASE_DIR / "db.sqlite3")
-        return {"ENGINE": engines[scheme], "NAME": name}
+        # sqlite:///relative.db مسیر نسبی و sqlite:////abs/path.db مسیر مطلق است
+        raw = unquote(parsed.path)
+        if raw.startswith("//"):
+            name = "/" + raw.lstrip("/")
+        else:
+            name = raw.lstrip("/")
+        return {"ENGINE": engines[scheme],
+                "NAME": name or str(BASE_DIR / "db.sqlite3")}
     return {
         "ENGINE": engines[scheme],
         "NAME": unquote(parsed.path.lstrip("/")),
