@@ -31,7 +31,7 @@
             <td>{{ item_form.quantity }}{{ item_form.quantity.errors }}</td>
             <td>{{ item_form.unit_price }}{{ item_form.unit_price.errors }}</td>
             <td class="num line-total">۰</td>
-            <td>{% if item_form.instance.pk %}{{ item_form.DELETE }}{% endif %}</td>
+            <td>{% if item_form.instance.pk %}<span hidden>{{ item_form.DELETE }}</span>{% endif %}<button type="button" class="btn btn-danger btn-sm" data-delete-row>حذف</button></td>
           </tr>
         {% endfor %}
         </tbody>
@@ -42,7 +42,7 @@
       <td>{{ formset.empty_form.quantity }}</td>
       <td>{{ formset.empty_form.unit_price }}</td>
       <td class="num line-total">۰</td>
-      <td></td>
+      <td><button type="button" class="btn btn-danger btn-sm" data-delete-row>حذف</button></td>
     </template>
     <div class="form-actions">
       <button type="button" class="btn btn-ghost" data-add-row="items">افزودن ردیف</button>

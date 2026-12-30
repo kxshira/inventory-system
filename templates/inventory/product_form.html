@@ -28,7 +28,7 @@
           <tr>
             <td>{{ attr_form.id }}{{ attr_form.name }}{{ attr_form.name.errors }}</td>
             <td>{{ attr_form.value }}{{ attr_form.value.errors }}</td>
-            <td>{% if attr_form.instance.pk %}{{ attr_form.DELETE }}{% endif %}</td>
+            <td>{% if attr_form.instance.pk %}<span hidden>{{ attr_form.DELETE }}</span>{% endif %}<button type="button" class="btn btn-danger btn-sm" data-delete-row>حذف</button></td>
           </tr>
         {% endfor %}
         </tbody>
@@ -37,7 +37,7 @@
     <template id="attributes-empty-form">
       <td>{{ formset.empty_form.name }}</td>
       <td>{{ formset.empty_form.value }}</td>
-      <td></td>
+      <td><button type="button" class="btn btn-danger btn-sm" data-delete-row>حذف</button></td>
     </template>
     <div class="form-actions">
       <button type="button" class="btn btn-ghost" data-add-row="attributes">افزودن ویژگی</button>

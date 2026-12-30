@@ -50,6 +50,44 @@
     });
   });
 
+  // --- حذف ردیف از فرم‌ست‌ها ---
+  // ردیف ذخیره‌شده: چک‌باکس DELETE تیک می‌خورد و ردیف پنهان می‌شود تا
+  // فرم‌ست هنگام ثبت آن را حذف کند. ردیف جدید: از DOM برداشته می‌شود و
+  // شماره ردیف‌های بعدی و TOTAL_FORMS اصلاح می‌شوند.
+  document.addEventListener("click", function (event) {
+    var btn = event.target.closest("[data-delete-row]");
+    if (!btn) return;
+    var row = btn.closest("tr");
+    var body = row ? row.parentElement : null;
+    if (!row || !body || !/-rows$/.test(body.id)) return;
+    var prefix = body.id.replace(/-rows$/, "");
+    var del = row.querySelector('input[type="checkbox"][name$="-DELETE"]');
+    var idInput = row.querySelector('input[type="hidden"][name$="-id"]');
+    if (del && idInput && idInput.value) {
+      del.checked = true;
+      row.style.display = "none";
+      recalc();
+      return;
+    }
+    row.remove();
+    var total = document.getElementById("id_" + prefix + "-TOTAL_FORMS");
+    var initialEl = document.getElementById("id_" + prefix + "-INITIAL_FORMS");
+    var initial = initialEl ? parseInt(initialEl.value, 10) || 0 : 0;
+    var rows = body.querySelectorAll("tr");
+    var pattern = new RegExp("(" + prefix + "-)\\d+(-)", "g");
+    rows.forEach(function (r, i) {
+      if (i < initial) return;
+      r.querySelectorAll("[name],[id],[for]").forEach(function (el) {
+        ["name", "id", "for"].forEach(function (attr) {
+          var value = el.getAttribute(attr);
+          if (value) el.setAttribute(attr, value.replace(pattern, "$1" + i + "$2"));
+        });
+      });
+    });
+    if (total) total.value = rows.length;
+    recalc();
+  });
+
   // --- قیمت پیش‌فرض کالا و محاسبه جمع فاکتور ---
   var priceData = {};
   var priceEl = document.getElementById("product-prices");

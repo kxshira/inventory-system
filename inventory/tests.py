@@ -406,3 +406,36 @@ class AttributeAndPriceListTests(InventoryBase):
         response = self.client.get(reverse("price_list"))
         self.assertEqual(response.status_code, 302)
         self.assertIn("/login/", response.url)
+
+
+class DeleteRowButtonTests(InventoryBase):
+    """حذف ردیف: هر ردیف اقلام (اولیه و افزوده‌شده با JS) دکمه حذف دارد."""
+
+    def test_item_forms_render_delete_button_on_every_row(self):
+        # rendered extra rows + 1 empty-form template row, each with a button
+        # (items formsets: min_num=1 + extra=3; attributes: extra=3)
+        for url_name, expected in [("transfer_create", 5),
+                                   ("invoice_create", 5),
+                                   ("purchase_invoice_create", 5),
+                                   ("product_create", 4)]:
+            response = self.client.get(reverse(url_name))
+            self.assertEqual(response.status_code, 200, url_name)
+            self.assertEqual(
+                response.content.count(b"data-delete-row"), expected, url_name)
+
+    def test_transfer_submit_after_row_removed_renumbered(self):
+        # Simulate JS removing the middle row: remaining rows renumbered
+        # 0..1 and TOTAL_FORMS decremented; submit must keep both items.
+        response = self.client.post(reverse("transfer_create"), {
+            "source": self.w1.pk, "destination": self.w2.pk,
+            "date": timezone.localdate().isoformat(), "note": "",
+            "items-TOTAL_FORMS": "2", "items-INITIAL_FORMS": "0",
+            "items-MIN_NUM_FORMS": "1", "items-MAX_NUM_FORMS": "1000",
+            "items-0-product": self.product.pk, "items-0-quantity": "2",
+            "items-1-product": self.product2.pk, "items-1-quantity": "4",
+        })
+        transfer = Transfer.objects.get()
+        self.assertRedirects(response, transfer.get_absolute_url())
+        self.assertEqual(transfer.items.count(), 2)
+        self.assertEqual(self.stock_qty(self.product, self.w2), 2)
+        self.assertEqual(self.stock_qty(self.product2, self.w2), 4)
